@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Reentry Cycle</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Merriweather:wght@300;400;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a202c;
+            color: #e2e8f0;
+        }
+        
+        .serif {
+            font-family: 'Merriweather', serif;
+        }
+
+        .stat-bar-container {
+            background-color: #2d3748;
+            border-radius: 9999px;
+            height: 12px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .stat-bar {
+            height: 100%;
+            transition: width 0.5s ease-in-out, background-color 0.3s;
+        }
+
+        .btn-choice {
+            transition: all 0.2s;
+        }
+        .btn-choice:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        /* Custom Scrollbar for the log */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #2d3748; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4a5568; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #718096; 
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center py-8 px-4">
+
+    <!-- Header / Stats -->
+    <header class="w-full max-w-4xl mb-6 bg-gray-800 p-6 rounded-lg shadow-lg border-l-4 border-blue-500">
+        <div class="flex flex-col md:flex-row justify-between items-center mb-4">
+            <h1 class="text-2xl font-bold tracking-wide">The Reentry Cycle</h1>
+            <div class="text-gray-400 text-sm mt-2 md:mt-0">Day: <span id="day-display" class="font-mono text-white text-lg">1</span> / 30</div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Money -->
+            <div>
+                <div class="flex justify-between text-sm mb-1">
+                    <span><i class="fas fa-wallet mr-2 text-green-400"></i>Cash</span>
+                    <span id="money-display" class="font-mono font-bold">$40</span>
+                </div>
+            </div>
+
+            <!-- Sanity/Stress -->
+            <div>
+                <div class="flex justify-between text-sm mb-1">
+                    <span><i class="fas fa-brain mr-2 text-purple-400"></i>Mental Health</span>
+                    <span id="sanity-display">100%</span>
+                </div>
+                <div class="stat-bar-container">
+                    <div id="sanity-bar" class="stat-bar bg-purple-500" style="width: 100%"></div>
+                </div>
+            </div>
+
+            <!-- Parole Compliance -->
+            <div>
+                <div class="flex justify-between text-sm mb-1">
+                    <span><i class="fas fa-gavel mr-2 text-red-400"></i>Parole Standing</span>
+                    <span id="compliance-display">Good</span>
+                </div>
+                <div class="stat-bar-container">
+                    <div id="compliance-bar" class="stat-bar bg-green-500" style="width: 100%"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Game Area -->
+    <main class="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Story & Choices (Left Column) -->
+        <div class="lg:col-span-2 space-y-6">
+            
+            <!-- Narrative Box -->
+            <div id="story-box" class="bg-gray-800 p-6 rounded-lg shadow-lg min-h-[200px] border border-gray-700 fade-in">
+                <h2 id="scene-title" class="text-xl font-bold mb-4 text-blue-300">Release Day</h2>
+                <div id="scene-badges" class="flex gap-2 mb-4"></div>
+                <p id="scene-text" class="serif text-lg leading-relaxed text-gray-300">
+                    ...
+                </p>
+            </div>
+
+            <!-- Choices Box -->
+            <div id="choices-box" class="grid grid-cols-1 gap-3">
+                <!-- Buttons injected by JS -->
+            </div>
+        </div>
+
+        <!-- System Context / Education (Right Column) -->
+        <div class="lg:col-span-1">
+            <div class="bg-gray-800 p-6 rounded-lg shadow-lg border border-gray-700 h-full flex flex-col">
+                <div class="mb-4">
+                    <h3 class="text-sm font-bold uppercase tracking-widest text-gray-500 border-b border-gray-700 pb-2 mb-2">Systemic Context</h3>
+                    <div id="educational-content" class="text-sm text-gray-300 leading-relaxed">
+                        <p class="mb-2"><strong class="text-white">Gate Money:</strong> Most states provide between $10 and $200 upon release. This is often not enough for even one night in a motel and a meal.</p>
+                    </div>
+                </div>
+                
+                <!-- History Log -->
+                <div class="mt-auto pt-4 border-t border-gray-700">
+                    <h3 class="text-xs font-bold uppercase text-gray-500 mb-2">Recent Events</h3>
+                    <div id="game-log" class="text-xs text-gray-400 space-y-2 max-h-48 overflow-y-auto font-mono">
+                        <div class="text-green-500">> Game Started</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Game Over Modal -->
+    <div id="game-over-modal" class="fixed inset-0 bg-black bg-opacity-90 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-gray-800 max-w-lg w-full p-8 rounded-lg border-2 border-red-500 shadow-2xl relative">
+            <h2 id="end-title" class="text-3xl font-bold text-red-500 mb-4">RECIDIVISM</h2>
+            <p id="end-reason" class="text-lg text-gray-300 mb-6 serif"></p>
+            <div class="bg-gray-900 p-4 rounded mb-6 text-sm text-gray-400">
+                <h4 class="font-bold text-white mb-2">The Lesson:</h4>
+                <p id="end-lesson"></p>
+            </div>
+            <button onclick="location.reload()" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded transition">
+                Try Again
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- GAME STATE ---
+        const state = {
+            money: 0,
+            sanity: 100,
+            compliance: 100,
+            day: 1,
+            hasID: false,
+            hasJob: false,
+            isInjured: false,
+            housing: 'homeless'
+        };
+
+        // --- SCENARIO DATA ---
+        const scenarios = {
+            start: {
+                title: "Release Day",
+                text: "Loading...", // Will be set in initGame based on RNG
+                context: "<strong class='text-white'>Gate Money:</strong> Most states provide between $10 and $200. This is insufficient for first month's rent or deposit.",
+                choices: [
+                    { 
+                        text: "Call your estranged sister (Requires Payphone $1)", 
+                        action: [
+                            { chance: 0.05, target: 'sister_success' }, // 5% Success
+                            { chance: 0.95, target: 'sister_call_fail' } // 95% Fail
+                        ]
+                    },
+                    { 
+                        text: "Go to the Downtown Shelter (Free)", 
+                        action: [
+                            { chance: 0.15, target: 'shelter_full' }, // 15% Full
+                            { chance: 0.85, target: 'shelter_night_1' } // 85% Entry
+                        ]
+                    },
+                    { text: "Get a cheap Motel ($35)", action: "motel_night_1" }
+                ]
+            },
+            
+            // --- BRANCH A: SISTER ---
+            sister_call_fail: {
+                title: "Rejection",
+                text: "You find a payphone. It eats a dollar. Your sister answers. She sounds terrified. 'I have kids now,' she says. 'You can't stay here. I can't have felons around my apartment complex, it's in the lease.' Click.",
+                context: "<strong class='text-white'>Housing Discrimination:</strong> Many landlords have 'crime-free' housing ordinances that allow them to evict tenants for hosting someone with a record.",
+                effect: { money: -1, sanity: -15 },
+                choices: [
+                    { text: "Go to the Shelter", action: "shelter_night_1" },
+                    { text: "Sleep in the park", action: "park_night_1" }
+                ]
+            },
+
+            sister_success: {
+                title: "A Small Mercy",
+                text: "Miraculously, she agrees. 'Just for tonight,' she whispers, looking over her shoulder. You sleep on a soft couch. You feel human again for the first time in years.",
+                context: "<strong class='text-white'>Family Support:</strong> While rare due to bridge-burning and lease restrictions, family support is the #1 predictor of successful reentry.",
+                effect: { money: -1, sanity: +20 },
+                choices: [
+                    { text: "Wake up and report to Parole", action: "parole_meeting_1" }
+                ]
+            },
+
+            // --- BRANCH B: SHELTER ---
+            shelter_night_1: {
+                title: "The Shelter",
+                text: "The line wraps around the block, but you get in. You get a cot in a room with 50 other men. It smells of bleach. You clutch your bag all night, terrified someone will steal your money.",
+                context: "<strong class='text-white'>The Shelter System:</strong> Shelters are often overcrowded and dangerous. Many ex-prisoners avoid them due to PTSD.",
+                effect: { sanity: -10, compliance: -5 },
+                choices: [
+                    { text: "Wake up and report to Parole", action: "parole_meeting_1" }
+                ]
+            },
+
+            shelter_full: {
+                title: "At Capacity",
+                text: "You wait in line for two hours. When you reach the front, the volunteer shakes her head. 'We're full. Try the Salvation Army across town.' It's too late to walk there.",
+                context: "<strong class='text-white'>Resource Scarcity:</strong> In major cities, shelter beds are often allocated via lottery. There are never enough beds.",
+                effect: { sanity: -20, compliance: -10 },
+                choices: [
+                    { text: "Sleep in the park", action: "park_night_1" }
+                ]
+            },
+
+            // --- BRANCH C: MOTEL ---
+            motel_night_1: {
+                title: "The Motel",
+                text: "It's a dive, but it locks. You shower. You sleep. But when you wake up, you realize your cash is nearly gone. You can't afford food.",
+                context: "<strong class='text-white'>Poverty Trap:</strong> Spending money on safety (housing) leaves zero resources for food or transportation.",
+                effect: { money: -35, sanity: +10 },
+                choices: [
+                    { text: "Walk to Parole Office (3 hours)", action: "parole_late" },
+                    { 
+                        text: "Hop the bus without paying", 
+                        action: [
+                            { chance: 0.50, target: 'bus_safe' },
+                            { chance: 0.40, target: 'parole_bus_warn' },
+                            { chance: 0.10, target: 'parole_bus_arrest' }
+                        ]
+                    }
+                ]
+            },
+
+            // --- BRANCH D: PARK ---
+            park_night_1: {
+                title: "The Park",
+                text: "You sleep on a bench. Police shine a light in your face at 3 AM. They check your papers. 'Move along,' they say. 'Or we violate you right now.' You wander until sunrise.",
+                context: "<strong class='text-white'>Criminalization of Homelessness:</strong> Laws prohibiting sleeping in public disproportionately affect ex-prisoners.",
+                effect: { sanity: -20, compliance: -15 },
+                choices: [
+                    { text: "Go to Parole Office", action: "parole_meeting_1" }
+                ]
+            },
+
+            // --- SCENE 2: PAROLE ---
+            parole_meeting_1: {
+                title: "Parole Officer Meeting",
+                text: "Your PO, Officer Miller, is overworked. He demands an address in 48 hours. 'Also, supervision fees are $50/month. First payment due next week.'",
+                context: "<strong class='text-white'>Pay-to-Play Justice:</strong> Most states charge 'supervision fees'. If you can't pay, you can be sent back to prison.",
+                effect: { compliance: +5 },
+                choices: [
+                    { text: "Ask about jobs", action: "job_hunt_start" },
+                    { text: "Ask about ID help", action: "id_struggle" }
+                ]
+            },
+
+            parole_late: {
+                title: "Late to Parole",
+                text: "You walked. You're sweaty and 30 minutes late. Officer Miller marks your file. 'Start like this, end up back inside,' he says.",
+                context: "<strong class='text-white'>Technical Violations:</strong> A huge portion of prison admissions are for 'technical violations' like missing a meeting.",
+                effect: { compliance: -15, sanity: -10 },
+                choices: [
+                    { text: "Go look for work", action: "job_hunt_start" }
+                ]
+            },
+
+            // --- BUS OUTCOMES ---
+            bus_safe: {
+                title: "Free Ride",
+                text: "You sneak on the back. The driver doesn't see you. You save the fare and get to the office on time.",
+                effect: { sanity: +5 },
+                choices: [{ text: "Enter Parole Office", action: "parole_meeting_1" }]
+            },
+            parole_bus_warn: {
+                title: "Caught",
+                text: "Transit police check for tickets. You don't have one. You show your release papers. The officer sighs. 'Get off at the next stop and walk.'",
+                effect: { sanity: -5, compliance: -5 },
+                choices: [{ text: "Walk the rest of the way (Late)", action: "parole_late" }]
+            },
+            parole_bus_arrest: {
+                title: "Arrested",
+                text: "Transit police check tickets. They run your name. You're on parole? That's a violation of local ordinances. They cuff you.",
+                type: "game_over",
+                reason: "Recidivism via Minor Infraction",
+                lesson: "Broken Windows policing often targets the poorest. An unpaid $2.50 bus fare can lead to a parole revocation."
+            },
+
+            // --- JOB HUNT ---
+            job_hunt_start: {
+                title: "The Job Hunt",
+                text: "Day 3. You need money fast. You walk into a warehouse hiring day laborers. The application has a box: 'Have you ever been convicted of a felony?'",
+                context: "<strong class='text-white'>The Box:</strong> Even with 'Ban the Box' laws, employers can run background checks later.",
+                choices: [
+                    { 
+                        text: "Check 'Yes' (Be Honest)", 
+                        action: [
+                            { chance: 0.02, target: 'job_honest_success' }, // 2% Miracle
+                            { chance: 0.98, target: 'job_honest_fail' }
+                        ]
+                    },
+                    { 
+                        text: "Check 'No' (Lie)", 
+                        action: [
+                            { chance: 0.15, target: 'job_lie_caught' }, // 15% Caught
+                            { chance: 0.85, target: 'job_lie_success' }
+                        ]
+                    }
+                ]
+            },
+
+            job_honest_fail: {
+                title: "Honesty",
+                text: "The manager looks at the application. He crumples it slightly. 'We'll call you if something opens up.' He won't call.",
+                effect: { sanity: -10, money: -5 }, 
+                context: "<strong class='text-white'>Stigma:</strong> 75% of formerly incarcerated people are still unemployed a year after release.",
+                choices: [
+                    { text: "Try a Temp Agency next day", action: "temp_agency" },
+                    { text: "Look for 'off the books' work", action: "illegal_work" }
+                ]
+            },
+
+            job_honest_success: {
+                title: "A Rare Chance",
+                text: "The manager pauses. 'My brother went through that system,' he says quietly. 'You start tomorrow. $15/hour.' You could cry.",
+                effect: { money: 50, sanity: +20, hasJob: true },
+                context: "<strong class='text-white'>The Exception:</strong> Sometimes you get lucky. But a system shouldn't rely on luck to function.",
+                choices: [
+                    { text: "Work hard", action: "work_grind" }
+                ]
+            },
+
+            job_lie_success: {
+                title: "The Lie",
+                text: "You get the job! $12/hour. But you are terrified every day that they will run a background check. The stress is eating you alive.",
+                effect: { money: 50, sanity: -20, day_progress: 5 },
+                context: "<strong class='text-white'>Precarious Employment:</strong> Lying on an application is grounds for immediate firing.",
+                choices: [
+                    { text: "Pay Parole Fees ($50)", action: "pay_parole" },
+                    { text: "Buy Groceries and Motel ($40)", action: "buy_essentials" }
+                ]
+            },
+
+            job_lie_caught: {
+                title: "Background Check",
+                text: "You work for two hours. Then security taps your shoulder. 'Background check came back. You lied on the app. Get out before we call the cops for fraud.'",
+                effect: { sanity: -20, compliance: -10 },
+                choices: [
+                    { text: "Try Temp Agency", action: "temp_agency" },
+                    { text: "Desperation: Illegal work", action: "illegal_work" }
+                ]
+            },
+
+            temp_agency: {
+                title: "The Temp Agency",
+                text: "They specialize in 'second chance' employment. You get a job sorting recycling. The foreman shouts: 'I need a strong guy for the scrap metal line. Pays double, but it's heavy.'",
+                effect: { money: 10, sanity: -5, hasJob: true, jobType: 'temp' },
+                choices: [
+                    { text: "Stick to sorting (Safe, Low Pay)", action: "work_grind" },
+                    { 
+                        text: "Volunteer for Heavy Line (Risk Injury)", 
+                        action: [
+                            { chance: 0.50, target: 'heavy_lifting_accident' }, // 50% Injury
+                            { chance: 0.50, target: 'heavy_lifting_success' }   // 50% Cash
+                        ]
+                    }
+                ]
+            },
+
+            // --- INJURY BRANCH ---
+            heavy_lifting_accident: {
+                title: "The Accident",
+                text: "You are moving jagged scrap metal. Your grip slips. A sharp steel beam crashes onto your foot. Pain blinds you. The foreman looks annoyed, not concerned.",
+                context: "<strong class='text-white'>Health Risks:</strong> 'Temp' status often means no health insurance or worker's compensation access.",
+                effect: { sanity: -20 },
+                choices: [
+                    { text: "Go to ER (No insurance)", action: "er_visit" },
+                    { text: "Wrap it up yourself", action: "self_care_injury" }
+                ]
+            },
+
+            heavy_lifting_success: {
+                title: "Hard Work",
+                text: "It's back-breaking work, but you survive the shift without injury. You walk away with extra cash.",
+                effect: { money: 60, sanity: -10 },
+                choices: [
+                    { text: "Pay Parole Fees", action: "pay_parole" },
+                    { text: "Save it", action: "work_grind" }
+                ]
+            },
+
+            er_visit: {
+                title: "The Hospital",
+                text: "They bandage you up and hand you a bill for $2,000. You miss your next two shifts. The temp agency says: 'We replaced you. Don't bother coming back.'",
+                effect: { money: -50, hasJob: false, sanity: -10 },
+                choices: [
+                    { text: "Look for less physical work", action: "desk_job_fail" },
+                    { text: "Call the illegal contact", action: "illegal_work" }
+                ]
+            },
+
+            self_care_injury: {
+                title: "Chronic Pain",
+                text: "You limp through the rest of the week. The injury doesn't heal right. You are permanently slower now.",
+                effect: { isInjured: true, sanity: -15, money: 50 },
+                choices: [
+                    { text: "Try to keep up the pace", action: "work_grind_injured" }
+                ]
+            },
+
+            work_grind_injured: {
+                title: "Unable to Perform",
+                text: "The recycling line moves fast. Your injury flares up. You drop a bin. The foreman stops the line. 'You're slowing us down. Get out.' You are fired.",
+                effect: { hasJob: false, money: 0 },
+                choices: [
+                    { text: "Apply for office jobs", action: "desk_job_fail" },
+                    { text: "Beg on the street", action: "begging" }
+                ]
+            },
+
+            desk_job_fail: {
+                title: "The Digital Divide",
+                text: "You apply for cashier jobs. They require online applications. You go to the library, but the applications ask for 5 years of work history. You have a 5-year gap. Rejected by the algorithm.",
+                effect: { sanity: -10 },
+                choices: [
+                    { text: "You have no choice: Illegal work", action: "illegal_work" }
+                ]
+            },
+
+            // --- ILLEGAL WORK ---
+            illegal_work: {
+                title: "Old Contacts",
+                text: "You meet a guy you knew. He offers you $200 to drive a package across town. You don't ask what's in it.",
+                context: "<strong class='text-white'>Survival Crime:</strong> When legal work is impossible to find, illegal markets are the only way to eat.",
+                choices: [
+                    { 
+                        text: "Do it. I need to eat.", 
+                        action: [
+                            { chance: 0.20, target: 'crime_bad' }, // 20% Robbed
+                            { chance: 0.80, target: 'crime_success' }
+                        ]
+                    },
+                    { text: "Refuse. Too risky.", action: "starve" }
+                ]
+            },
+
+            crime_bad: {
+                title: "Set Up",
+                text: "It was a setup. Two guys jump you in the alley. They take the package, your shoes, and whatever cash you had. You limp away, lucky to be alive, but broken.",
+                effect: { money: -100, sanity: -30, isInjured: true },
+                choices: [
+                    { text: "Beg on the street", action: "begging" }
+                ]
+            },
+
+            crime_success: {
+                title: "Fast Cash",
+                text: "You make the drop. $200 in your pocket. You feel relief, but also shame. You eat a real meal.",
+                effect: { money: 200, compliance: -10, sanity: +10 },
+                choices: [
+                    { text: "Pay Parole Fees", action: "pay_parole" },
+                    { text: "Get a Motel Room for the week", action: "motel_week" }
+                ]
+            },
+            
+            starve: {
+                title: "The Edge",
+                text: "You refuse the job. You haven't eaten in 48 hours. You are dizzy. You sleep under a bridge.",
+                effect: { sanity: -30, compliance: -10 },
+                choices: [
+                    { text: "Go to emergency room", action: "hospital" },
+                    { text: "Steal a sandwich", action: "arrest_shoplift" }
+                ]
+            },
+
+            // --- GRIND & ENDINGS ---
+            work_grind: {
+                title: "The Grind",
+                text: "Two weeks pass. You work, sleep, report to parole. You are barely breaking even. Then, your work boots fall apart. You need new ones to keep the job ($60).",
+                effect: { day_progress: 14, money: 100 },
+                choices: [
+                    { text: "Buy boots ($60)", action: "buy_boots" },
+                    { text: "Skip work to save money", action: "lose_job" }
+                ]
+            },
+
+            buy_boots: {
+                title: "New Boots",
+                text: "You buy the boots. You count your remaining bills. It's not much. But you keep the job. Your PO is happy you are working.",
+                effect: { money: -60, compliance: +10 },
+                choices: [
+                    { text: "Continue the month", action: "end_month_success" }
+                ]
+            },
+
+            lose_job: {
+                title: "Fired",
+                text: "You show up in sneakers. The foreman sends you home. 'Don't come back.' You lost the job.",
+                effect: { hasJob: false, sanity: -20 },
+                choices: [
+                    { text: "Beg on the street", action: "begging" },
+                    { text: "Call the contact for the illegal job", action: "illegal_work" }
+                ]
+            },
+
+            id_struggle: {
+                title: "The ID Maze",
+                text: "To get an ID, you need a Birth Certificate. To get a Birth Certificate, you need an ID. To get either, you need money and an address.",
+                context: "<strong class='text-white'>Bureaucratic Violence:</strong> The lack of a valid ID is the single biggest barrier to reentry.",
+                effect: { sanity: -10 },
+                choices: [
+                    { text: "Spend all day at DMV", action: "dmv_fail" },
+                    { text: "Give up on ID for now", action: "job_hunt_start" }
+                ]
+            },
+            
+            dmv_fail: {
+                title: "Bureaucracy",
+                text: "You wait 4 hours. They reject your prison release papers. You leave with nothing but a headache.",
+                effect: { sanity: -10, day_progress: 1 },
+                choices: [
+                    { text: "Sleep in park", action: "park_night_1" }
+                ]
+            },
+
+            // GAME OVERS
+            arrest_shoplift: { title: "Arrested", text: "You try to steal a sandwich. Store security grabs you. Violation.", type: "game_over", reason: "Recidivism via Survival Crime", lesson: "You committed a crime to survive." },
+            hospital: { title: "Hospitalized", text: "You collapse. An ambulance takes you. You missed check-in with your PO.", type: "game_over", reason: "Technical Violation", lesson: "Health issues are a major driver of recidivism." },
+            begging: { title: "Police Interaction", text: "You try panhandling. Someone calls the cops. Officer Miller finds out. Violation.", type: "game_over", reason: "Failure to Maintain Employment", lesson: "Parole conditions often require 'maintaining gainful employment'." },
+            po_notice: { title: "Violation", text: "Officer Miller issues a warrant for non-payment of fees.", type: "game_over", reason: "Debtor's Prison", lesson: "Failure to pay fees is a valid reason to revoke parole." },
+
+            pay_parole: {
+                title: "Fees Paid",
+                text: "You hand over the $50. It hurts. That was food money. But you are free for another month.",
+                effect: { money: -50, compliance: +20 },
+                choices: [{ text: "Continue survival", action: "work_grind" }]
+            },
+            buy_essentials: {
+                title: "Priorities",
+                text: "You buy food. You feel human. But you miss the parole payment.",
+                effect: { money: -40, compliance: -30, sanity: +10 },
+                choices: [{ text: "Hope the PO doesn't notice", action: "po_notice" }]
+            },
+            motel_week: {
+                title: "A Safe Week",
+                text: "You pay for a cheap room. You rest. But the money came from crime.",
+                effect: { money: -150, sanity: +20 },
+                choices: [{ text: "Look for legal work", action: "work_grind" }]
+            },
+            end_month_success: {
+                title: "30 Days Survived",
+                text: "You made it through the first month. You are exhausted. But you are free. <br><br>The statistics say you have a 60% chance of going back within 3 years. But for today, you beat the system.",
+                type: "game_over_win",
+                reason: "Survival (For Now)",
+                lesson: "You succeeded where most fail. It required luck and extreme hardship."
+            }
+        };
+
+        // --- GAME LOGIC ---
+
+        function initGame() {
+            // Randomize starting money between $10 and $50
+            const startMoney = Math.floor(Math.random() * 41) + 10;
+            state.money = startMoney;
+
+            // Update start text
+            scenarios.start.text = `The heavy metal gate buzzes and clicks. You step out into the sunlight after 5 years inside. <br><br>You have 'gate money'—$${startMoney} cash—and a bus ticket. You have no smartphone, no valid ID (it expired inside), and nowhere to go.<br><br>It is 4:00 PM. Night is coming.`;
+
+            renderScene('start');
+            updateUI();
+        }
+
+        function updateStats(effects) {
+            if (!effects) return;
+
+            if (effects.money) state.money += effects.money;
+            if (effects.sanity) state.sanity = Math.min(100, Math.max(0, state.sanity + effects.sanity));
+            if (effects.compliance) state.compliance = Math.min(100, Math.max(0, state.compliance + effects.compliance));
+            if (effects.day_progress) state.day += effects.day_progress;
+            else state.day += 1;
+            
+            if (effects.hasJob !== undefined) state.hasJob = effects.hasJob;
+            if (effects.isInjured !== undefined) state.isInjured = effects.isInjured;
+            
+            if(effects.money < 0) addToLog(`Spent $${Math.abs(effects.money)}`, 'text-red-400');
+            if(effects.money > 0) addToLog(`Earned $${effects.money}`, 'text-green-400');
+            if(effects.sanity < 0) addToLog(`Stress Increased`, 'text-purple-400');
+            if(effects.isInjured) addToLog(`INJURED`, 'text-red-600 font-bold');
+        }
+
+        function checkGameOver() {
+            if (state.sanity <= 0) {
+                triggerGameOver("Mental Breakdown", "The stress became too much. You were arrested for disorderly conduct.", "Mental health support is virtually non-existent.");
+                return true;
+            }
+            if (state.compliance <= 0) {
+                triggerGameOver("Parole Violation", "Your parole officer has seen enough. Warrant issued.", "Technical violations account for a massive percentage of prison readmissions.");
+                return true;
+            }
+            if (state.money < 0) state.money = 0; 
+            return false;
+        }
+
+        function resolveAction(actionData) {
+            // If simple string
+            if (typeof actionData === 'string') return actionData;
+
+            // If probability array
+            if (Array.isArray(actionData)) {
+                const rand = Math.random();
+                let accumulated = 0;
+                for (let outcome of actionData) {
+                    accumulated += outcome.chance;
+                    if (rand <= accumulated) return outcome.target;
+                }
+                return actionData[actionData.length - 1].target; // Fallback
+            }
+            return 'start'; // Error fallback
+        }
+
+        function renderScene(sceneId) {
+            const scene = scenarios[sceneId];
+            
+            if (scene.type !== 'game_over' && scene.type !== 'game_over_win') {
+                if(scene.effect) updateStats(scene.effect);
+            }
+
+            if(checkGameOver()) return;
+
+            if (scene.type === 'game_over') {
+                triggerGameOver(scene.reason, scene.text, scene.lesson);
+                return;
+            }
+            if (scene.type === 'game_over_win') {
+                triggerWin(scene.reason, scene.text, scene.lesson);
+                return;
+            }
+
+            document.getElementById('scene-title').innerText = scene.title;
+            document.getElementById('scene-text').innerHTML = scene.text;
+            
+            // Badges
+            const badgeContainer = document.getElementById('scene-badges');
+            badgeContainer.innerHTML = '';
+            // We can add probability badges here if we want, but keeping it clean for now
+
+            const contextDiv = document.getElementById('educational-content');
+            if (scene.context) {
+                contextDiv.innerHTML = scene.context;
+                contextDiv.parentElement.classList.add('bg-gray-700');
+                setTimeout(() => contextDiv.parentElement.classList.remove('bg-gray-700'), 500);
+            }
+
+            const choicesBox = document.getElementById('choices-box');
+            choicesBox.innerHTML = '';
+
+            scene.choices.forEach(choice => {
+                let disabled = false;
+                let costMatch = choice.text.match(/\$(\d+)/);
+                if (costMatch) {
+                    let cost = parseInt(costMatch[1]);
+                    if (state.money < cost && !choice.text.includes("Earn")) disabled = true;
+                }
+
+                const btn = document.createElement('button');
+                btn.className = `w-full text-left p-4 rounded border ${disabled ? 'border-gray-700 bg-gray-800 text-gray-600 cursor-not-allowed' : 'border-blue-600 bg-gray-700 hover:bg-blue-600 text-white btn-choice'}`;
+                
+                // Show probability hint if exists
+                let probabilityText = "";
+                if (Array.isArray(choice.action)) {
+                    // Find the 'success' or 'fail' to hint? No, keep it hidden for surprise, 
+                    // OR show an icon indicating "Risky"
+                    probabilityText = `<span class="text-xs text-yellow-500 ml-2"><i class="fas fa-dice"></i> Outcome Uncertain</span>`;
+                }
+
+                btn.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <span class="font-semibold">${choice.text}${probabilityText}</span>
+                        ${disabled ? '<i class="fas fa-ban"></i>' : '<i class="fas fa-arrow-right"></i>'}
+                    </div>
+                `;
+                
+                if (!disabled) {
+                    btn.onclick = () => {
+                        const target = resolveAction(choice.action);
+                        renderScene(target);
+                    };
+                } else {
+                    btn.title = "Not enough money";
+                }
+                
+                choicesBox.appendChild(btn);
+            });
+
+            updateUI();
+        }
+
+        function updateUI() {
+            document.getElementById('day-display').innerText = state.day;
+            const moneyEl = document.getElementById('money-display');
+            moneyEl.innerText = `$${state.money}`;
+            moneyEl.className = state.money < 20 ? 'font-mono font-bold text-red-500' : 'font-mono font-bold text-green-400';
+
+            document.getElementById('sanity-bar').style.width = `${state.sanity}%`;
+            document.getElementById('sanity-bar').className = `stat-bar ${state.sanity < 30 ? 'bg-red-600' : 'bg-purple-500'}`;
+
+            document.getElementById('compliance-bar').style.width = `${state.compliance}%`;
+            document.getElementById('compliance-bar').className = `stat-bar ${state.compliance < 40 ? 'bg-red-600' : 'bg-green-500'}`;
+            
+            let compText = "Good";
+            if(state.compliance < 70) compText = "Risky";
+            if(state.compliance < 40) compText = "Danger";
+            document.getElementById('compliance-display').innerText = compText;
+        }
+
+        function addToLog(msg, colorClass) {
+            const log = document.getElementById('game-log');
+            const entry = document.createElement('div');
+            entry.innerHTML = `> Day ${state.day}: <span class="${colorClass}">${msg}</span>`;
+            log.prepend(entry);
+        }
+
+        function triggerGameOver(title, text, lesson) {
+            const modal = document.getElementById('game-over-modal');
+            document.getElementById('end-title').innerText = title;
+            document.getElementById('end-title').className = "text-3xl font-bold text-red-500 mb-4";
+            document.getElementById('end-reason').innerText = text;
+            document.getElementById('end-lesson').innerText = lesson;
+            modal.classList.remove('hidden');
+        }
+
+        function triggerWin(title, text, lesson) {
+            const modal = document.getElementById('game-over-modal');
+            document.getElementById('end-title').innerText = title;
+            document.getElementById('end-title').className = "text-3xl font-bold text-green-500 mb-4";
+            document.getElementById('end-reason').innerText = text;
+            document.getElementById('end-lesson').innerText = lesson;
+            modal.classList.remove('hidden');
+        }
+
+        initGame();
+    </script>
+</body>
+</html>
